@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per seat or per contact? B2B data cost calculator</title>
+<style>
+:root{--ink:#16202c;--mute:#5a6878;--line:#d9e0e8;--bg:#f6f8fa;--card:#fff;--a:#0b6e4f;--b:#b4532a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px 56px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 28px;max-width:60ch}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+label{display:block;font-weight:600;margin:0 0 4px}.hint{color:var(--mute);font-size:14px;margin:0 0 6px}
+input{width:100%;font:inherit;padding:9px 11px;border:1px solid #aeb9c5;border-radius:7px;margin-bottom:18px}input:focus{outline:3px solid #bfe3d6;border-color:var(--a)}
+.row{margin-bottom:20px}.name{display:flex;justify-content:space-between;gap:12px}.amt{font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:14px;border-radius:4px;min-width:2px;margin-top:6px;transition:width .2s}.verdict{font-size:19px;font-weight:600;margin:0 0 20px}
+.note{color:var(--mute);font-size:14px;margin:4px 0 0}footer{color:var(--mute);font-size:13px;margin-top:24px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+</head>
+<body><main>
+<h1>Are you paying for contacts, or for seats?</h1>
+<p class="sub">Many sales data tools charge per user. AeroLeads charges per contact. Put in your own numbers and see which costs you less.</p>
+<div class="grid">
+<section class="card">
+<label for="users">People on your team who need access</label><input id="users" type="number" min="1" value="5">
+<label for="contacts">New contacts you save each month</label><p class="hint">The whole team together</p><input id="contacts" type="number" min="0" step="100" value="2000">
+<label for="phone">Share that need a phone number (%)</label><input id="phone" type="number" min="0" max="100" value="10">
+<label for="seat">What you pay now, per user per month ($)</label><p class="hint">From your current invoice</p><input id="seat" type="number" min="0" value="79">
+</section>
+<section class="card" aria-live="polite">
+<p class="verdict" id="verdict"></p>
+<div class="row"><div class="name"><span>Your current tool</span><span class="amt" id="nowAmt"></span></div><div class="bar" id="nowBar" style="background:var(--b)"></div><p class="note" id="nowNote"></p></div>
+<div class="row"><div class="name"><span>AeroLeads</span><span class="amt" id="aeroAmt"></span></div><div class="bar" id="aeroBar" style="background:var(--a)"></div><p class="note" id="aeroNote"></p></div>
+</section></div>
+<footer>AeroLeads prices are from aeroleads.com, read on 16 December 2026: $49 for 2,000 credits, $149 for 8,000, $299 for 20,000. A contact costs 1 credit, plus 5 if it includes a phone number. This compares price only, not data quality. Concept by Dev Vardhan Bhamu; not an official AeroLeads page.</footer>
+</main>
+<script>
+const PLANS=[['Take Off',49,2000],['Climb',149,8000],['Cruise',299,20000]];
+const $=i=>document.getElementById(i),num=(i,lo,hi)=>Math.min(hi,Math.max(lo,Number($(i).value)||0)),usd=n=>'$'+Math.round(n).toLocaleString('en-US');
+function calc(){
+  const u=num('users',1,1e5),c=num('contacts',0,1e7),p=num('phone',0,100)/100,s=num('seat',0,1e5);
+  const now=u*s,cr=Math.ceil(c+5*c*p),plan=PLANS.find(x=>x[2]>=cr);
+  $('nowAmt').textContent=usd(now)+' / month';$('nowNote').textContent=u+(u===1?' user':' users')+' at '+usd(s)+' each';
+  if(!plan){$('aeroAmt').textContent='Custom';$('aeroBar').style.width='0';$('nowBar').style.width='100%';
+    $('aeroNote').textContent='You need '+cr.toLocaleString('en-US')+' credits a month, more than the largest listed plan.';$('verdict').textContent='At this volume, ask for a custom quote.';return}
+  const a=plan[1],m=Math.max(now,a,1);
+  $('aeroAmt').textContent=usd(a)+' / month';$('nowBar').style.width=now/m*100+'%';$('aeroBar').style.width=a/m*100+'%';
+  $('aeroNote').textContent=plan[0]+' plan. Uses '+cr.toLocaleString('en-US')+' of '+plan[2].toLocaleString('en-US')+' credits.';
+  const d=now-a;$('verdict').textContent=d>0?'Paying per contact saves you '+usd(d*12)+' a year.':d<0?'Your current tool is cheaper by '+usd(-d*12)+' a year. Stay where you are.':'Both cost the same.';
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc();
+</script></body></html>
